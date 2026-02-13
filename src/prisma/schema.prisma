@@ -1,0 +1,43 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  id        String   @id @default(cuid())
+  deviceId  String   @unique
+  name      String
+  type      String   // 'tv', 'phone', 'speaker', 'light'
+  location  String?
+  status    String   @default("connected") // 'connected', 'offline', 'standby'
+  ipAddress String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  commands  CommandHistory[]
+  
+  @@index([deviceId])
+  @@index([type])
+}
+
+model CommandHistory {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [deviceId], onDelete: Cascade)
+  command   String
+  response  String?
+  status    String   @default("pending") // 'pending', 'executing', 'completed', 'failed'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([deviceId])
+  @@index([createdAt])
+}

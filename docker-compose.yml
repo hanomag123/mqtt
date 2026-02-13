@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: iottv
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+    restart: unless-stopped
+
+  go-ai-service:
+    build: ./internal
+    ports:
+      - "8080:8080"
+    environment:
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - CLAUDE_API_URL=https://api.anthropic.com/v1/complete
+      - SERVER_PORT=8080
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    restart: unless-stopped
+    depends_on:
+      - postgres
+
+  node-backend:
+    build: ./src
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://user:pass@postgres:5432/iottv
+      - MQTT_BROKER=mqtt://mosquitto:1883
+      - AI_SERVICE_URL=http://go-ai-service:8080
+    restart: unless-stopped
+
+volumes:
+  pgdata:
